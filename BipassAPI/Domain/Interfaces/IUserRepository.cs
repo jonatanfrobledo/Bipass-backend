@@ -15,5 +15,6 @@ namespace Domain.Interfaces
         Task UpdateUserAsync(User user);
 
         Task DeleteUser(int id);
+        Task<(int OrdersCount, int TicketsCount)> GetUserPurchasesSummaryAsync(int userId);
     }
 }

@@ -21,6 +21,7 @@ namespace Domain.Entities
 
         public string PasswordHash { get; set; } = string.Empty;
 
+        public bool IsActive { get; set; } = true;
         public string? PhoneNumber { get; set; }
 
         [Required]

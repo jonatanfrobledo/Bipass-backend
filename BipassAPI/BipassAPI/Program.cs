@@ -116,6 +116,7 @@ builder.Services.AddScoped<ITicketTypeRepository, TicketTypeRepository>();
 
 #region Services
 builder.Services.AddScoped<ICustomAuthenticationService, AuthenticationService>();
+builder.Services.AddScoped<IEmailNotificationService, EmailNotificationService>();
 builder.Services.AddScoped<EventService, EventService>();
 builder.Services.AddScoped<OrderService, OrderService>();
 builder.Services.AddScoped<UserService, UserService>();

@@ -11,6 +11,8 @@ namespace Application.Models
         public string? PhoneNumber { get; set; }
         public UserRole Role { get; set; }
         public string RoleName => Role.ToString();
-
+        public bool IsActive { get; set; } = true;
+        public int TicketsCount { get; set; }
+        public int PublishedEventsCount { get; set; }
     }
 }

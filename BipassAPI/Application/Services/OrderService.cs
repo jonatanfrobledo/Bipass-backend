@@ -1,4 +1,5 @@
-﻿using Application.Models.Requests;
+﻿using Application.Interfaces;
+using Application.Models.Requests;
 using Domain.Entities;
 using Domain.Interfaces;
 using Microsoft.Extensions.Configuration;
@@ -10,15 +11,18 @@ namespace Application.Services
         private readonly IOrderRepository _orderRepository;
         private readonly ITicketTypeRepository _ticketTypeRepository;
         private readonly IConfiguration _configuration;
+        private readonly IEmailNotificationService _emailNotificationService;
 
         public OrderService(
             IOrderRepository orderRepository,
             ITicketTypeRepository ticketTypeRepository,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IEmailNotificationService emailNotificationService)
         {
             _orderRepository = orderRepository;
             _ticketTypeRepository = ticketTypeRepository;
             _configuration = configuration;
+            _emailNotificationService = emailNotificationService;
         }
 
         public async Task<OrderDto?> GetOrderByIdAsync(int id)
@@ -70,50 +74,6 @@ namespace Application.Services
                 }).ToList()
             }).ToList();
         }
-
-        public async Task<PaymentPreferenceResponseDto> CreatePaymentPreferenceAsync(CreateOrderDto newOrderDto)
-        {
-            decimal totalAmount = 0;
-            var order = new Order
-            {
-                UserId = newOrderDto.UserId,
-                OrderDate = DateTime.Now,
-                Status = "Pending",
-                OrderItems = new List<OrderItem>()
-            };
-
-            foreach (var itemDto in newOrderDto.Items)
-            {
-                var ticketType = await _ticketTypeRepository.GetTicketTypeById(itemDto.TicketTypeId);
-                if (ticketType == null || ticketType.QuantityAvailable < itemDto.Quantity)
-                {
-                    throw new Exception("Stock insuficiente para el tipo de entrada.");
-                }
-
-                totalAmount += ticketType.Price * itemDto.Quantity;
-
-                order.OrderItems.Add(new OrderItem
-                {
-                    TicketTypeId = itemDto.TicketTypeId,
-                    Quantity = itemDto.Quantity,
-                    UnitPrice = ticketType.Price
-                });
-            }
-
-            order.TotalAmount = totalAmount;
-            await _orderRepository.AddOrder(order);
-
-            await Task.Delay(300);
-            string mockPreferenceId = "PREFERENCE_MOCK_" + Guid.NewGuid().ToString("N");
-
-            return new PaymentPreferenceResponseDto
-            {
-                OrderId = order.Id,
-                PreferenceId = mockPreferenceId,
-                InitPoint = "http://localhost:5173/mytickets"
-            };
-        }
-
         public async Task<int> AddOrderAsync(CreateOrderDto newOrderDto)
         {
             decimal totalAmount = 0;
@@ -147,6 +107,9 @@ namespace Application.Services
             order.TotalAmount = totalAmount;
             order.Status = "Completed";
             await _orderRepository.AddOrder(order);
+
+            var fullOrder = await _orderRepository.GetOrderById(order.Id) ?? order;
+            await _emailNotificationService.SendOrderConfirmationAsync(fullOrder);
 
             return order.Id;
         }

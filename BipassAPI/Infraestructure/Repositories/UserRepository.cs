@@ -15,6 +15,7 @@ namespace Infraestructure.Repository
 
         public async Task AddUser(User user)
         {
+            user.IsActive = true;
             _dbContext.Users.Add(user);
             await _dbContext.SaveChangesAsync();
         }
@@ -31,13 +32,14 @@ namespace Infraestructure.Repository
 
         public User? ValidateUser(string email, string password)
         {
-            return _dbContext.Users.FirstOrDefault(u => u.Email == email && u.PasswordHash == password);
+            return _dbContext.Users
+                .FirstOrDefault(u => u.Email == email && u.PasswordHash == password && u.IsActive);
         }
 
-        public async Task UpdateUserAsync(User user) 
+        public async Task UpdateUserAsync(User user)
         {
             _dbContext.Users.Update(user);
-            await _dbContext.SaveChangesAsync(); 
+            await _dbContext.SaveChangesAsync();
         }
 
         public async Task DeleteUser(int id)
@@ -45,9 +47,25 @@ namespace Infraestructure.Repository
             var user = await _dbContext.Users.FindAsync(id);
             if (user != null)
             {
-                _dbContext.Users.Remove(user);
+                user.IsActive = false;
+                _dbContext.Users.Update(user);
                 await _dbContext.SaveChangesAsync();
             }
+        }
+
+        public async Task<(int OrdersCount, int TicketsCount)> GetUserPurchasesSummaryAsync(int userId)
+        {
+            var orders = await _dbContext.Orders
+                .Include(o => o.OrderItems)
+                .Where(o => o.UserId == userId)
+                .ToListAsync();
+
+            int ordersCount = orders.Count;
+            int ticketsCount = orders
+                .Where(o => o.OrderItems != null)
+                .Sum(o => o.OrderItems.Sum(oi => oi.Quantity));
+
+            return (ordersCount, ticketsCount);
         }
     }
 }

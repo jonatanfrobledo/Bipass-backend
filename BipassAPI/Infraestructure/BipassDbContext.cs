@@ -592,7 +592,8 @@ namespace Infraestructure
                     Email = "admin@bipass.com",
                     PasswordHash = "Admin12345!",
                     PhoneNumber = "3416212725",
-                    Role = UserRole.SuperAdmin
+                    Role = UserRole.SuperAdmin,
+                    IsActive = true
                 }
             );
         }

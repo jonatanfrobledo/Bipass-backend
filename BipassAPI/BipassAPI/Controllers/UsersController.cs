@@ -14,7 +14,7 @@ namespace BipassAPI.Controllers
     public class UsersController : ControllerBase
     {
         private readonly UserService _userService;
-        private readonly IUserRepository _userRepository; 
+        private readonly IUserRepository _userRepository;
 
         public UsersController(UserService userService, IUserRepository userRepository)
         {
@@ -37,7 +37,8 @@ namespace BipassAPI.Controllers
                 Email = userDto.Email,
                 PasswordHash = userDto.Password,
                 Role = userDto.IsOrganizer ? UserRole.Organizer : UserRole.User,
-                PhoneNumber = null
+                PhoneNumber = null,
+                IsActive = true
             };
 
             await _userService.AddUserAsync(user);
@@ -107,11 +108,16 @@ namespace BipassAPI.Controllers
                 var existingUser = await _userRepository.GetUserById(id);
                 if (existingUser == null) return NotFound(new { message = "Usuario no encontrado" });
 
-
                 existingUser.FirstName = userDto.FirstName;
                 existingUser.LastName = userDto.LastName;
                 existingUser.Email = userDto.Email;
                 existingUser.PhoneNumber = userDto.PhoneNumber;
+
+                if (userDto.IsActive.HasValue)
+                {
+                    existingUser.IsActive = userDto.IsActive.Value;
+                }
+
                 if (userDto.Role is UserRole roleEnum)
                 {
                     existingUser.Role = roleEnum;
@@ -130,7 +136,6 @@ namespace BipassAPI.Controllers
                 return StatusCode(500, new { message = "Error al actualizar el usuario", error = ex.Message });
             }
         }
-        
 
         [HttpDelete("{id}")]
         [Authorize(Roles = "SuperAdmin")]
@@ -138,7 +143,19 @@ namespace BipassAPI.Controllers
         {
             try
             {
-                await _userService.DeleteUserAsync(id);
+                var result = await _userService.DeleteUserAsync(id);
+
+                if (!result.Success)
+                {
+                    if (result.Message == "Usuario no encontrado.")
+                    {
+                        return NotFound(new { message = result.Message });
+                    }
+
+                    // Devuelve 400 con el motivo exacto (compras/entradas o eventos publicados) para mostrar el aviso en React.
+                    return BadRequest(new { message = result.Message });
+                }
+
                 return NoContent();
             }
             catch (Exception ex)
@@ -146,6 +163,7 @@ namespace BipassAPI.Controllers
                 return StatusCode(500, new { message = "Error al eliminar el usuario", error = ex.Message });
             }
         }
+
         [HttpGet("test")]
         public IActionResult TestConnection()
         {
